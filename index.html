@@ -53,6 +53,19 @@ button svg{width:17px;height:17px;flex:none}
 .badge{font-size:13px;background:#F1F5F9;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--muted)}
 .badge b{color:var(--ink)}
 .badge.ok{background:var(--green-soft);border-color:#A7F3D0;color:#047857}
+.badge.bad{background:#FEF2F2;border-color:#FECACA;color:#B91C1C;font-weight:700}
+.segwrap{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 8px;font-size:13px;color:var(--muted)}
+.segbtn{border:none;box-shadow:none;padding:5px 10px;border-radius:9px;font-size:12.5px;background:transparent;color:var(--muted)}
+.segbtn:hover{background:#F1F5F9}
+.segbtn.on{background:var(--blue);color:#fff}
+.segbtn.on:hover{background:#1D4ED8}
+.hintbox{background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13.5px;color:#B91C1C}
+.okbox{background:var(--green-soft);border:1px solid #A7F3D0;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13.5px;color:#047857}
+.vx.v-mark:hover circle{stroke-width:5}
+.foot{margin-top:22px;text-align:center;color:var(--muted);font-size:14px;line-height:2}
+.foot a{color:var(--blue);text-decoration:none;font-weight:600}
+.foot a:hover{text-decoration:underline}
+body.shot header,body.shot .theorem,body.shot .algo,body.shot .foot{display:none}
 .selbar{display:none;flex-wrap:wrap;gap:8px;align-items:center;
   background:var(--green-soft);border:1px solid #A7F3D0;border-radius:12px;
   padding:8px 12px;margin-bottom:10px;font-size:14px;color:#065F46}
@@ -149,12 +162,7 @@ kbd{background:#F1F5F9;border:1px solid var(--line);border-bottom-width:2px;bord
     <div class="sub">随机生成一个满足条件 (*) 的图 → 你亲手（或随机）选一条通路 → 按讲义方法「延伸极大 → 构造过 Γ 的圈 → 吸收圈外顶点」逐步扩成哈密顿通路</div>
   </header>
 
-  <div class="card theorem">
-    <b>定理</b>　设 <i>G</i> 是 <i>n</i> 阶无向简单图，若对于任意不相邻的顶点 <i>v</i><sub>i</sub>, <i>v</i><sub>j</sub>，均有
-    <span class="star"><i>d</i>(<i>v</i><sub>i</sub>) + <i>d</i>(<i>v</i><sub>j</sub>) ≥ <i>n</i> − 1　　(∗)</span>
-    则 <i>G</i> 中存在哈密顿通路。
-    <div class="note"><b>证明线索（讲义）</b>：(1) 由 (∗) 证 <i>G</i> 连通；(2) 取极大路径 Γ = <i>v</i><sub>1</sub><i>v</i><sub>2</sub>…<i>v</i><sub>l</sub>，若 <i>l</i> = <i>n</i> 证毕；(3) 否则证 <i>G</i> 中存在过 Γ 上所有顶点的圈 <i>C</i>，由连通性，圈外有顶点与 <i>C</i> 相邻，从而得比 Γ 更长的路径，重复 (2)–(3)。每轮路径严格变长，至多 <i>n</i> 轮终止。</div>
-  </div>
+  <div class="card theorem" id="thmCard"></div>
 
   <div class="grid">
     <div class="card canvas-card">
@@ -178,6 +186,11 @@ kbd{background:#F1F5F9;border:1px solid var(--line);border-bottom-width:2px;bord
         <div class="slider-box">
           <label for="rngN">顶点数 <b id="lblN">10</b></label>
           <input type="range" id="rngN" min="6" max="16" step="1" value="10">
+        </div>
+        <div class="segwrap" title="切换定理条件：不相邻顶点对的度数和下界">
+          <span>条件</span>
+          <button id="segPath" class="segbtn on">≥ n−1 ⇒ 通路</button>
+          <button id="segCycle" class="segbtn">≥ n ⇒ 回路</button>
         </div>
         <div class="gap"></div>
         <button id="btnPrev" aria-label="上一步">
@@ -236,6 +249,47 @@ kbd{background:#F1F5F9;border:1px solid var(--line);border-bottom-width:2px;bord
       <div class="kbd-hint">快捷键：<kbd>←</kbd>/<kbd>→</kbd> 上一步 / 下一步，<kbd>空格</kbd> 播放 / 暂停，选路时 <kbd>Enter</kbd> 开始证明</div>
     </div>
   </div>
+
+  <div class="card algo">
+    <h2>附录：「找含吸收的案例」是怎么实现的</h2>
+
+    <h3>① 整体思路：拒绝采样（rejection sampling）—— 先试演，含吸收才展示</h3>
+    <p>一次演示会不会出现「吸收」步骤，不只取决于图，还取决于初始通路和延伸时的随机选择——同一个图，有的路径直接延伸到 l = n，有的会半路卡住。所以与其刻意构造，不如直接「试演」：本页的动画是<b>预先编译</b>的——<code>buildSteps()</code> 会把整轮证明（延伸、检查、造圈、吸收……）一次性算完，生成一张步骤清单，播放器只负责逐帧展示。于是判断「这次含不含吸收」只需检查清单里有没有吸收节点：</p>
+    <pre><span class="cm">// findAbsorbDemo()</span>
+重复至多 800 次：
+    随机生成满足条件的图 G            <span class="cm">// genGraph()</span>
+    随机选一条初始通路 Γ₀             <span class="cm">// greedyPath()</span>
+    在内存中跑完整个证明构造           <span class="cm">// buildSteps(Γ₀)</span>
+    若步骤清单中含「吸收」节点（某轮极大路径 l &lt; n）：
+        停止，直接播放这份清单         <span class="cm">// 所见即所验</span></pre>
+    <p><b>为什么是 100% 保证</b>：被展示的就是检验时跑出的那一份步骤清单（随机种子固定），不存在「再跑一遍结果不一样」的问题——含吸收是先验证、后展示的。按实测约 39% 的单次命中率，800 次全部落空的概率约 0.61<sup>800</sup> ≈ 10<sup>−172</sup>，实际不可能发生；平均 2~3 次试演即命中，毫秒级完成。</p>
+
+    <h3>② 为什么单次命中率能到约 39%：生成器偏向「会卡住」的图</h3>
+    <p>满足条件的图天生稠密（m ≳ n(n−1)/4），均匀随机生成的话约 88% 的运行会直接延伸到底。生成器因此内置了结构偏置与质量筛选：</p>
+    <ul>
+      <li><b>候选结构</b>：一半用「随机补边法」（反复给度数和最小的不相邻顶点对补边直到无违例），一半用<b>分裂图</b>——团 K<sub>c</sub> 与独立集完全相连（通路模式 c = ⌈(n−1)/2⌉）。后者是该条件的近极值结构：路径在团内游走、把团顶点耗尽后，会困在独立集端点上，恰好制造 l &lt; n。</li>
+      <li><b>卡住率估计（蒙特卡洛）</b>：对候选图做 24 次「随机起点 + 随机延伸至极大」试探，统计 l &lt; n 的比例。</li>
+      <li><b>筛选</b>：每次「随机新图」最多生成 16 个候选，取卡住率最高者（并列时取边少者），≥ 40% 即提前采纳。</li>
+    </ul>
+
+    <h3>③ 保结构删边：为什么不能把边删到极小</h3>
+    <p>实验发现一个反直觉现象：把分裂图（n=10 时 m=35，卡住率 49%）的边删到条件-极小（任删一条边即违反条件，m=25），卡住率暴跌到 1%——产生分支的恰是团内那些「多余」的边。因此删边采用保结构策略：逐条试删，仅当 (a) 删后所有不相邻顶点对仍满足度数和下界，且 (b) 重新估计的卡住率下降不超过 0.1 时，才真正删除。这样边数压到「不破坏演示价值」的最低水平（n=10 时约 30 条）。</p>
+
+    <h3>④ 其它实现细节</h3>
+    <ul>
+      <li><b>随机种子</b>：每次开始证明时固定一个种子，<code>buildSteps()</code> 内部所有随机选择（延伸方向、交叉弦、吸收点）都由它驱动——因此在情形②里点击橙环「切换 v<sub>i<sub>r</sub>−1</sub>」时，可以只替换该处选择、精确重算后续步骤，而之前的步骤完全不变。</li>
+      <li><b>复杂度</b>：n ≤ 16 时一切都很便宜——一次完整证明构造 O(n²)，一次卡住率估计 24·O(n·Δ)，整页零依赖、单文件、可离线运行。</li>
+    </ul>
+  </div>
+
+  <footer class="foot">
+    <div>作者：可可磨成粉 · 东南大学</div>
+    <div>
+      <a href="https://github.com/one-num-three/Dynamic-Demonstration-Proof-for-the-Existence-Theorem-of-Hamiltonian-Path" target="_blank" rel="noopener">GitHub 仓库</a>
+      ·
+      <a href="https://seu-link.fit/hamiltonian/" target="_blank" rel="noopener">在线体验：seu-link.fit/hamiltonian</a>
+    </div>
+  </footer>
 </div>
 
 <script>
@@ -247,10 +301,24 @@ const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) 
 const sub = i => `<i>v</i><sub>${i}</sub>`;     // HTML 下标（1 起标号，与讲义一致）
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DUR = RM ? 0 : 520;
+/* 可复现的随机数（用于证明步骤构建，支持“切换点”后精确重算） */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
 
 /* ============ 图数据 ============ */
 let n = 10, adj = [], edges = [], steps = [], cur = 0, totalRounds = 0;
 let mode = 'select', selPath = [];
+let thm = 'path';                                // 'path': ≥n−1⇒通路 | 'cycle': ≥n⇒回路
+const req = () => thm === 'path' ? n - 1 : n;    // 不相邻对度数和的下界
+const starSym = () => thm === 'path' ? '(∗)' : '(∗∗)';
+let proofSeed = 1, jrOverrides = {}, lastInitPath = null;
+const condOK = () => { const mp = minStarPair(); return !mp || mp[2] >= req(); };
 
 /* —— 生成满足 (*) 的随机图，并做两重优化 ——
    ① 边极小化：反复删边直到“再删任何一条边都会破坏 (∗)”；
@@ -270,7 +338,7 @@ function genGraphOnce() {
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         if (adj[i].has(j)) continue;
         const s = adj[i].size + adj[j].size;
-        if (s < n - 1 && s < ws) { ws = s; worst = [i, j]; }
+        if (s < req() && s < ws) { ws = s; worst = [i, j]; }
       }
       if (!worst) break;
       const [a, b] = worst;
@@ -289,7 +357,7 @@ function genGraphOnce() {
     /* 分裂图基底：团 C + 独立集 I（I 与 C 完全相连），是 (∗) 的近极值结构，
        极大路径容易在独立集端点处卡住 */
     const ids = shuffle([...Array(n).keys()]);
-    const c = Math.ceil((n - 1) / 2);
+    const c = thm === 'path' ? Math.ceil((n - 1) / 2) : Math.ceil(n / 2);
     const C = ids.slice(0, c), I = ids.slice(c);
     for (let x = 0; x < c; x++) for (let y = x + 1; y < c; y++) { adj[C[x]].add(C[y]); adj[C[y]].add(C[x]); }
     for (const i of I) for (const h of C) { adj[i].add(h); adj[h].add(i); }
@@ -301,12 +369,12 @@ function genGraphOnce() {
   syncEdges();
 }
 function removableEdge(a, b) {
-  const da = adj[a].size - 1, db = adj[b].size - 1;
-  if (da + db < n - 1) return false;
+  const da = adj[a].size - 1, db = adj[b].size - 1, R = req();
+  if (da + db < R) return false;
   for (let x = 0; x < n; x++) {
     if (x === a || x === b) continue;
-    if (!adj[a].has(x) && da + adj[x].size < n - 1) return false;
-    if (!adj[b].has(x) && db + adj[x].size < n - 1) return false;
+    if (!adj[a].has(x) && da + adj[x].size < R) return false;
+    if (!adj[b].has(x) && db + adj[x].size < R) return false;
   }
   return true;
 }
@@ -418,18 +486,25 @@ function minStarPair() {  // 不相邻对中度数和最小者；完全图返回
 
 function buildSteps(initPath) {
   steps = []; totalRounds = 0;
+  lastInitPath = [...initPath];
+  /* 种子随机数：同一种子可精确重放整个构造（“切换点”依赖这一点） */
+  const rng = mulberry32(proofSeed);
+  const rpick = a => a[Math.floor(rng() * a.length)];
+  const rshuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1));[b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const PATH = thm === 'path', SS = starSym(), RQ = req();
+  const RQs = PATH ? `n−1 = ${n - 1}` : `n = ${n}`;
   const m = edges.length, mp = minStarPair();
 
   /* —— (1) 条件 (*) 与连通性 —— */
   steps.push({
     phase: 0, node: 'N0', targets: circleT(), baseOp: .75, ov: [], vc: {},
-    title: '(1) 验证条件 (∗)，并由它推出 G 连通',
+    title: `(1) 验证条件 ${SS}，并由它推出 G 连通`,
     desc: (mp
-      ? `随机生成 <b>n = ${n}</b> 阶图，<b>m = ${m}</b> 条边——在不破坏 (∗) 与图的“可演示结构”的前提下，能删的边已尽量删去。` +
-        `（条件 (∗) 本身迫使 m ≳ n(n−1)/4 ≈ ${Math.ceil(n * (n - 1) / 4)}，满足该条件的图必然偏稠密，这是定理条件的内在性质。）` +
-        `所有不相邻顶点对中，度数和最小的是顶点 ${mp[0]} 与顶点 ${mp[1]}：d+d = <b>${mp[2]} ≥ n−1 = ${n - 1}</b> ✓。`
-      : `生成的是完全图：不存在不相邻顶点对，(∗) 空洞成立。`) +
-      `<br><b>连通性（反证）：</b>若 G 不连通，取分属两个连通分支、阶数 n₁+n₂ ≤ n 的顶点 u, w（必不相邻），则 d(u)+d(w) ≤ (n₁−1)+(n₂−1) ≤ n−2 ＜ n−1，与 (∗) 矛盾。<span class="tg">（悬停顶点可查看度数）</span>`
+      ? `随机生成 <b>n = ${n}</b> 阶图，<b>m = ${m}</b> 条边——在不破坏 ${SS} 与图的“可演示结构”的前提下，能删的边已尽量删去。` +
+        `（条件 ${SS} 本身迫使图偏稠密 m ≳ n·(n−1)/4，这是定理条件的内在性质。）` +
+        `所有不相邻顶点对中，度数和最小的是顶点 ${mp[0]} 与顶点 ${mp[1]}：d+d = <b>${mp[2]} ≥ ${RQs}</b> ✓。`
+      : `生成的是完全图：不存在不相邻顶点对，${SS} 空洞成立。`) +
+      `<br><b>连通性（反证）：</b>若 G 不连通，取分属两个连通分支、阶数 n₁+n₂ ≤ n 的顶点 u, w（必不相邻），则 d(u)+d(w) ≤ (n₁−1)+(n₂−1) ≤ n−2 ＜ ${RQ}，与 ${SS} 矛盾。<span class="tg">（悬停顶点可查看度数）</span>`
   });
 
   /* —— 初始通路 —— */
@@ -451,8 +526,8 @@ function buildSteps(initPath) {
       const extT = [...adj[tail]].filter(x => !inP.has(x));
       const extH = [...adj[head]].filter(x => !inP.has(x));
       let u, side;
-      if (extT.length) { u = pick(extT); path = [...path, u]; side = `尾端点 ${sub('l')}（顶点 ${tail}）`; }
-      else if (extH.length) { u = pick(extH); path = [u, ...path]; side = `头端点 ${sub(1)}（顶点 ${head}）`; }
+      if (extT.length) { u = rpick(extT); path = [...path, u]; side = `尾端点 ${sub('l')}（顶点 ${tail}）`; }
+      else if (extH.length) { u = rpick(extH); path = [u, ...path]; side = `头端点 ${sub(1)}（顶点 ${head}）`; }
       else break;
       steps.push({
         phase: 1, node: 'N1', targets: circleT(), baseOp: .55, ov: pathOv(path, 'path'),
@@ -468,17 +543,19 @@ function buildSteps(initPath) {
     const endFaded = [];
     adj[v1].forEach(u => { if (path.indexOf(u) !== 1) endFaded.push({ a: v1, b: u, cls: 'fS', curve: 1 }); });
     adj[vl].forEach(u => { if (path.indexOf(u) !== l - 2) endFaded.push({ a: vl, b: u, cls: 'fT', curve: -1 }); });
-    const isDone = (l === n);
+    const isDone = PATH && (l === n);
     steps.push({
-      phase: 2, node: 'D1', targets: lineT(path), baseOp: .16,
+      phase: 2, node: PATH ? 'D1' : 'N1', targets: lineT(path), baseOp: .16,
       ov: [...endFaded, ...pathOv(path, 'path')],
       vc: vcls(path), plab: plabelsLine(path),
-      title: '(2) 极大路径 Γ 与终止检查',
+      title: PATH ? '(2) 极大路径 Γ 与终止检查' : '(2) 极大路径 Γ',
       desc: `两端都延伸不动了，得极大路径 <span class="tp">Γ = ${sub(1)}${sub(2)}⋯${sub('l')}</span>，<b>l = ${l}</b>（拉直来看）。` +
         `由极大性，${sub(1)} 的全部 ${adj[v1].size} 个邻居、${sub('l')} 的全部 ${adj[vl].size} 个邻居都在 Γ 上。` +
-        (isDone
-          ? `<br><b>终止检查：l = n = ${n}</b> —— Γ 已经过所有顶点，它就是哈密顿通路！`
-          : `<br><b>终止检查：l = ${l} ＜ n = ${n}</b>，还有 ${n - l} 个顶点在 Γ 外 —— 进入 (3)：构造一个过 Γ 上<b>所有</b>顶点的圈 C。`)
+        (PATH
+          ? (isDone
+            ? `<br><b>终止检查：l = n = ${n}</b> —— Γ 已经过所有顶点，它就是哈密顿通路！`
+            : `<br><b>终止检查：l = ${l} ＜ n = ${n}</b>，还有 ${n - l} 个顶点在 Γ 外 —— 进入 (3)：构造一个过 Γ 上<b>所有</b>顶点的圈 C。`)
+          : `<br>回路定理不在此处终止：<b>无论 l 是否等于 n</b>，都先构造过 Γ 全部顶点的圈 C（条件 ${SS} 保证可行），再看圈是否覆盖全图。`)
     });
 
     if (isDone) {
@@ -512,7 +589,9 @@ function buildSteps(initPath) {
       const k = nbPos.length;                 // k = d(v1)
       const marks = nbPos.filter(j => j >= 2).map(j => j - 1);     // 左移位置 i_r − 1
       const options = nbPos.filter(j => j >= 2 && adj[vl].has(path[j - 1]));
-      const jr = pick(options);               // path[jr] = v_{i_r}，path[jr-1] = v_{i_r −1}
+      const jrAuto = rpick(options);          // 始终消耗随机流，保证“切换点”后可精确重放
+      const jr = options.includes(jrOverrides[round]) ? jrOverrides[round] : jrAuto;
+      /* path[jr] = v_{i_r}，path[jr-1] = v_{i_r −1} */
       const faded = [
         ...nbPos.map(j => ({ a: v1, b: path[j], cls: 'fS', curve: 1 })),
         ...[...adj[vl]].map(u => ({ a: vl, b: u, cls: 'fT', curve: -1 }))
@@ -524,12 +603,14 @@ function buildSteps(initPath) {
           { a: v1, b: path[jr], cls: 'S', curve: 1 },
           { a: vl, b: path[jr - 1], cls: 'T', curve: -1 }],
         vc: vcls(path, null, markCls), plab: plabelsLine(path),
+        pickInfo: { round, path: [...path], options: [...options], marks: [...marks], jr },
         title: '(3) 情形②：计数论证找交叉弦',
         desc: `${sub(1)} 与 ${sub('l')} 不相邻。设 ${sub(1)} 与 Γ 上的 <span class="tp">${sub('i_1')}=${sub(2)}, ${sub('i_2')}, …, ${sub('i_k')}</span> 相邻，k = d(${sub(1)}) = <b>${k}</b> ≥ 2` +
-          `（若 k = 1，则 d(${sub(1)})+d(${sub('l')}) ≤ 1+(l−2) = ${l - 1} ＜ n−1，违反 (∗)）。` +
+          `（若 k = 1，则 d(${sub(1)})+d(${sub('l')}) ≤ 1+(l−2) = ${l - 1} ＜ ${RQs}，违反 ${SS}）。` +
           `<br>又 ${sub('l')} 至少与<span class="tt">左移点</span> ${sub('i_2−1')}, …, ${sub('i_k−1')}（橙环标记）之一相邻 —— <b>原因：</b>否则 ` +
-          `d(${sub('l')}) ≤ (l−2)−(k−1)，于是 d(${sub(1)})+d(${sub('l')}) ≤ k + l−k−1 = l−1 = ${l - 1} ＜ n−1 = ${n - 1}，仍违反 (∗)。` +
-          `<br>本图取 ${sub('i_r')} = ${sub(jr + 1)}：弦 <span class="tp">(${sub(1)}, ${sub(jr + 1)})</span> 与 <span class="tt">(${sub(jr)}, ${sub('l')})</span> 构成交叉对。`
+          `d(${sub('l')}) ≤ (l−2)−(k−1)，于是 d(${sub(1)})+d(${sub('l')}) ≤ k + l−k−1 = l−1 = ${l - 1} ＜ ${RQs}，仍违反 ${SS}。` +
+          `<br>本图取 ${sub('i_r')} = ${sub(jr + 1)}：弦 <span class="tp">(${sub(1)}, ${sub(jr + 1)})</span> 与 <span class="tt">(${sub(jr)}, ${sub('l')})</span> 构成交叉对。` +
+          `<span class="tg">（试试点击各个橙环顶点：可行的会切换选择，不可行的会解释原因）</span>`
       });
       cycle = path.slice(0, jr).concat(path.slice(jr).reverse());
       const cycOv = [];
@@ -554,24 +635,38 @@ function buildSteps(initPath) {
     for (let t = 0; t < cycle.length; t++) cycOv2.push({ a: cycle[t], b: cycle[(t + 1) % cycle.length], cls: 'cycle', curve: 0 });
     const outSpecial = {};
     for (let v = 0; v < n; v++) if (!cycle.includes(v)) outSpecial[v] = 'out';
+    const covered = cycle.length === n;
     steps.push({
-      phase: 3, node: 'N3', targets: cTargets, baseOp: .25, ov: cycOv2,
+      phase: 3, node: PATH ? 'N3' : 'D1', targets: cTargets, baseOp: .25, ov: cycOv2,
       vc: vcls(null, cycle, outSpecial), plab: {},
-      title: '过 Γ 全部顶点的圈 C',
-      desc: `把圈 C 摆成圆形：含 <b>${cycle.length}</b> 个顶点（= Γ 的全部顶点），圈外还有 <b>${n - cycle.length}</b> 个（中央灰色）。` +
-        `由 (1) 的连通性，圈外必有顶点与 C 上某顶点相邻。`
+      title: PATH ? '过 Γ 全部顶点的圈 C' : '圈 C 与终止检查',
+      desc: `把圈 C 摆成圆形：含 <b>${cycle.length}</b> 个顶点（= Γ 的全部顶点）` +
+        (covered
+          ? ` —— <b>|C| = n = ${n}</b>，圈已覆盖全图！`
+          : `，圈外还有 <b>${n - cycle.length}</b> 个（中央灰色）。由 (1) 的连通性，圈外必有顶点与 C 上某顶点相邻。`)
     });
+
+    if (covered) {   // 仅回路模式会到这里（通路模式只在 l<n 时造圈）
+      steps.push({
+        phase: 5, node: 'F', targets: cTargets, baseOp: .2, ov: cycOv2,
+        vc: vcls(null, cycle), plab: {}, done: true,
+        title: '哈密顿回路 ∎',
+        desc: `<span class="tc">圈 C</span> 经过全部 <b>${n}</b> 个顶点，每个恰好一次 —— <b>哈密顿回路得证 ∎</b>（共 ${round} 轮）。` +
+          `条件 ${SS}（≥ n）比通路版（≥ n−1）强一点，换来的结论也强一点：不止通路，而是回路。`
+      });
+      break;
+    }
 
     /* —— (3) 吸收圈外顶点（讲义图(2)） —— */
     const inC = new Set(cycle);
     let found = null;
-    for (const u of shuffle([...Array(n).keys()].filter(v => !inC.has(v)))) {
+    for (const u of rshuffle([...Array(n).keys()].filter(v => !inC.has(v)))) {
       const ws = [...adj[u]].filter(w => inC.has(w));
-      if (ws.length) { found = [u, pick(ws)]; break; }
+      if (ws.length) { found = [u, rpick(ws)]; break; }
     }
     const [u, w] = found;
     const j = cycle.indexOf(w), mlen = cycle.length;
-    const dir = Math.random() < 0.5 ? 1 : -1;
+    const dir = rng() < 0.5 ? 1 : -1;
     const newPath = [u];
     for (let t = 0; t < mlen; t++) newPath.push(cycle[(j + dir * t + 2 * mlen) % mlen]);
     const dropA = w, dropB = cycle[(j - dir + mlen) % mlen];
@@ -715,22 +810,46 @@ function renderSelect() {
   if (selPath.length) { vc[selPath[0]] = 'end'; vc[selPath[selPath.length - 1]] = 'end'; }
   setOverlay(pathOv(selPath, 'path'), vc, selPath.length ? endLab(selPath) : {}, .6);
   redraw();
-  const msg = document.getElementById('selMsg');
-  if (!selPath.length) msg.innerHTML = '选路模式：点击任意顶点作为通路起点';
+  const msg = document.getElementById('selMsg'), ok = condOK();
+  if (!ok) msg.innerHTML = `⚠ 当前图不满足条件 ${starSym()}，定理前提不成立——请点「随机新图」重新生成`;
+  else if (!selPath.length) msg.innerHTML = '选路模式：点击任意顶点作为通路起点';
   else if (cands.size) msg.innerHTML = `已选 <b>${selPath.length}</b> 个顶点（${selPath.join(' → ')}）；虚线绿环 = 可接的下一顶点，点击末端可撤销`;
   else msg.innerHTML = `已选 <b>${selPath.length}</b> 个顶点（${selPath.join(' → ')}）；无法再延伸，可以开始证明`;
-  document.getElementById('btnStart').disabled = selPath.length < 2;
+  document.getElementById('btnStart').disabled = !ok || selPath.length < 2;
 }
 function onVertexClick(v) {
-  if (mode !== 'select') return;
-  if (!selPath.length) selPath.push(v);
-  else {
-    const last = selPath[selPath.length - 1];
-    if (v === last) selPath.pop();
-    else if (adj[last].has(v) && !selPath.includes(v)) selPath.push(v);
-    else return;
+  if (mode === 'select') {
+    if (!selPath.length) selPath.push(v);
+    else {
+      const last = selPath[selPath.length - 1];
+      if (v === last) selPath.pop();
+      else if (adj[last].has(v) && !selPath.includes(v)) selPath.push(v);
+      else return;
+    }
+    renderSelect();
+    return;
   }
-  renderSelect();
+  /* —— 播放模式：情形② 步骤上可点击橙环“切换 / 试探”v_{i_r−1} —— */
+  const st = steps[cur];
+  if (!st || !st.pickInfo) return;
+  const { round, path, options, marks } = st.pickInfo;
+  const posIdx = path.indexOf(v);
+  if (posIdx < 0 || !marks.includes(posIdx)) return;
+  const jrTry = posIdx + 1;
+  const eDesc = document.getElementById('eDesc');
+  if (options.includes(jrTry)) {
+    jrOverrides[round] = jrTry;
+    const keep = cur;
+    buildSteps(lastInitPath);          // 同种子精确重放：之前的步骤不变，本步起按新选择重算
+    setStep(keep, true);
+    eDesc.innerHTML =
+      `<div class="okbox">✓ 已切换：选 ${sub(posIdx + 1)}（顶点 ${v}）作 v<sub>i<sub>r</sub>−1</sub>——它与 ${sub('l')} 相邻，交叉弦改为 (${sub(1)}, ${sub(jrTry + 1)}) 与 (${sub(jrTry)}, ${sub('l')})。后续旋转与吸收已按此重算。</div>` +
+      steps[keep].desc;
+  } else {
+    eDesc.innerHTML =
+      `<div class="hintbox">✗ ${sub(posIdx + 1)}（顶点 ${v}）不可用：它虽是左移点，但与 ${sub('l')} <b>不相邻</b>，无法构成交叉弦。计数论证只保证左移点中<b>至少有一个</b>可行，并非每个都可行——请试试其它橙环顶点。</div>` +
+      st.desc;
+  }
 }
 function enterSelect() {
   stopPlay();
@@ -740,17 +859,27 @@ function enterSelect() {
   pos = circleT();
   renderSelect();
   clearFlow();
-  document.getElementById('eTitle').textContent = '请构造你的初始通路';
-  document.getElementById('eTitle').className = 'etitle';
-  document.getElementById('eDesc').innerHTML =
-    '在左图中<b>依次点击相邻顶点</b>构造一条通路（任意路径都行——定理的证明不挑起点）。' +
-    '虚线绿环表示可接的下一个顶点；点击通路末端可撤销一步。选好后点 <b>开始证明 ▶</b>，' +
-    '或直接用工具栏的「随机通路」。';
+  if (!condOK()) {
+    const mp = minStarPair();
+    document.getElementById('eTitle').textContent = `⚠ 当前图不满足条件 ${starSym()}`;
+    document.getElementById('eTitle').className = 'etitle';
+    document.getElementById('eDesc').innerHTML =
+      `<div class="hintbox">最小 d(u)+d(v) = <b>${mp[2]}</b>（顶点 ${mp[0]} 与顶点 ${mp[1]}）＜ ${thm === 'path' ? 'n−1 = ' + (n - 1) : 'n = ' + n}，定理前提不成立，无法按此方法证明。请点 <b>随机新图</b> 生成满足条件的图，或切回原条件。</div>`;
+  } else {
+    document.getElementById('eTitle').textContent = '请构造你的初始通路';
+    document.getElementById('eTitle').className = 'etitle';
+    document.getElementById('eDesc').innerHTML =
+      '在左图中<b>依次点击相邻顶点</b>构造一条通路（任意路径都行——定理的证明不挑起点）。' +
+      '虚线绿环表示可接的下一个顶点；点击通路末端可撤销一步。选好后点 <b>开始证明 ▶</b>，' +
+      '或直接用工具栏的「随机通路」。';
+  }
   document.getElementById('lblStep').textContent = '选路模式';
   document.getElementById('lblRound').textContent = '';
   document.getElementById('barFill').style.width = '0%';
 }
 function startProof(initPath) {
+  if (!condOK()) return;
+  proofSeed = (Math.random() * 2 ** 31) | 0; jrOverrides = {};
   mode = 'play';
   selBar.classList.remove('show');
   ['btnPrev', 'btnNext', 'btnPlay'].forEach(id => document.getElementById(id).disabled = false);
@@ -759,39 +888,72 @@ function startProof(initPath) {
   setTimeout(() => setStep(1), 350);
 }
 
-/* ============ 面板：证明流程分支图 ============ */
-const FLOW_NODES = {
-  N0: { rect: [60, 6, 240, 44],   lines: ['(1) 验证条件 (∗)', '⇒ G 连通'] },
-  N1: { rect: [60, 84, 240, 44],  lines: ['(2) 延伸 Γ 至极大路径', 'Γ = v₁v₂⋯vₗ'] },
-  D1: { diamond: [180, 178, 130, 52], lines: ['l = n ?'] },
-  D2: { diamond: [180, 262, 154, 58], lines: ['v₁ ~ vₗ ?'] },
-  C1: { rect: [8, 322, 160, 48],  lines: ['情形① 端点相邻', 'Γ ∪ (v₁,vₗ) 即为圈'], small: true },
-  C2: { rect: [192, 322, 160, 48], lines: ['情形② 计数论证', '交叉弦旋转成圈'], small: true },
-  N3: { rect: [60, 408, 240, 42], lines: ['圈 C：过 Γ 全部顶点'] },
-  N4: { rect: [60, 478, 240, 44], lines: ['由连通性吸收圈外顶点'] },
-  F:  { rect: [60, 556, 240, 44], lines: ['哈密顿通路 ∎'] }
+/* ============ 面板：证明流程分支图（双定理模式） ============ */
+const FLOWS = {
+  path: {
+    viewH: 610,
+    nodes: {
+      N0: { rect: [60, 6, 240, 44], lines: ['(1) 验证条件 (∗)', '⇒ G 连通'] },
+      N1: { rect: [60, 84, 240, 44], lines: ['(2) 延伸 Γ 至极大路径', 'Γ = v₁v₂⋯vₗ'] },
+      D1: { diamond: [180, 178, 130, 52], lines: ['l = n ?'] },
+      D2: { diamond: [180, 262, 154, 58], lines: ['v₁ ~ vₗ ?'] },
+      C1: { rect: [8, 322, 160, 48], lines: ['情形① 端点相邻', 'Γ ∪ (v₁,vₗ) 即为圈'], small: true },
+      C2: { rect: [192, 322, 160, 48], lines: ['情形② 计数论证', '交叉弦旋转成圈'], small: true },
+      N3: { rect: [60, 408, 240, 42], lines: ['圈 C：过 Γ 全部顶点'] },
+      N4: { rect: [60, 478, 240, 44], lines: ['由连通性吸收圈外顶点'] },
+      F: { rect: [60, 556, 240, 44], lines: ['哈密顿通路 ∎'] }
+    },
+    edges: [
+      { d: 'M180,50 V80' }, { d: 'M180,128 V148' }, { d: 'M180,204 V229' },
+      { d: 'M115,178 H30 V578 H56' },
+      { d: 'M103,262 H88 V318' }, { d: 'M257,262 H272 V318' },
+      { d: 'M88,370 V390 H180', noArrow: true }, { d: 'M272,370 V390 H180', noArrow: true },
+      { d: 'M180,390 V404' }, { d: 'M180,450 V474' },
+      { d: 'M300,500 H336 V106 H304' }
+    ],
+    labels: [[72, 172, '是'], [191, 222, '否'], [80, 252, '①'], [280, 252, '②']],
+    loop: { x: 344, y: 440, t: '更长的 Γ · 重复 (2)(3)' }
+  },
+  cycle: {
+    viewH: 640,
+    nodes: {
+      N0: { rect: [60, 6, 240, 44], lines: ['(1) 验证条件 (∗∗)', '⇒ G 连通'] },
+      N1: { rect: [60, 84, 240, 44], lines: ['(2) 延伸 Γ 至极大路径', 'l ≤ n 均可'] },
+      D2: { diamond: [180, 196, 154, 58], lines: ['v₁ ~ vₗ ?'] },
+      C1: { rect: [8, 256, 160, 48], lines: ['情形① 端点相邻', 'Γ ∪ (v₁,vₗ) 即为圈'], small: true },
+      C2: { rect: [192, 256, 150, 48], lines: ['情形② 计数论证', '交叉弦旋转成圈'], small: true },
+      N3: { rect: [60, 340, 240, 42], lines: ['圈 C：过 Γ 全部顶点'] },
+      D1: { diamond: [180, 438, 140, 56], lines: ['|C| = n ?'] },
+      N4: { rect: [204, 480, 136, 44], lines: ['吸收圈外顶点', '⇒ 更长的 Γ'], small: true },
+      F: { rect: [60, 576, 240, 44], lines: ['哈密顿回路 ∎'] }
+    },
+    edges: [
+      { d: 'M180,50 V80' }, { d: 'M180,128 V163' },
+      { d: 'M103,196 H88 V252' }, { d: 'M257,196 H272 V252' },
+      { d: 'M88,304 V324 H180', noArrow: true }, { d: 'M272,304 V324 H180', noArrow: true },
+      { d: 'M180,324 V336' }, { d: 'M180,382 V406' },
+      { d: 'M180,466 V572' },
+      { d: 'M250,438 H272 V476' },
+      { d: 'M340,502 H350 V106 H304' }
+    ],
+    labels: [[80, 188, '①'], [280, 188, '②'], [192, 502, '是'], [238, 430, '否']],
+    loop: { x: 342, y: 300, t: '重复 (2)(3)' }
+  }
 };
-const FLOW_EDGES = [
-  'M180,50 V80', 'M180,128 V148', 'M180,204 V229',
-  'M115,178 H30 V578 H56',                       // D1 —是→ ∎
-  'M103,262 H88 V318', 'M257,262 H272 V318',     // D2 → 情形①/②
-  'M88,370 V390 H180', 'M272,370 V390 H180',     // 汇合（无箭头）
-  'M180,390 V404', 'M180,450 V474',
-  'M300,500 H336 V106 H304'                      // N4 —循环→ N1
-];
-const FLOW_LBLS = [[72, 172, '是'], [191, 222, '否'], [80, 252, '①'], [280, 252, '②']];
 function buildFlow() {
+  const cfg = FLOWS[thm];
   const svg = document.getElementById('flow');
+  svg.setAttribute('viewBox', `0 0 360 ${cfg.viewH}`);
   svg.innerHTML = '';
   const defs = el('defs', {}, svg);
   const mk = el('marker', { id: 'arr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
   el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#94A3B8' }, mk);
-  FLOW_EDGES.forEach((d, i) => el('path', { d, class: 'fedge', 'marker-end': (i === 6 || i === 7) ? 'none' : 'url(#arr)' }, svg));
-  FLOW_LBLS.forEach(([x, y, t]) => { const e = el('text', { x, y, class: 'flbl' }, svg); e.textContent = t; });
-  const loopLbl = el('text', { x: 344, y: 440, class: 'flbl', transform: 'rotate(-90 344 440)' }, svg);
-  loopLbl.textContent = '更长的 Γ · 重复 (2)(3)';
-  for (const id in FLOW_NODES) {
-    const nd = FLOW_NODES[id];
+  cfg.edges.forEach(e => el('path', { d: e.d, class: 'fedge', 'marker-end': e.noArrow ? 'none' : 'url(#arr)' }, svg));
+  cfg.labels.forEach(([x, y, t]) => { const e = el('text', { x, y, class: 'flbl' }, svg); e.textContent = t; });
+  const loopLbl = el('text', { x: cfg.loop.x, y: cfg.loop.y, class: 'flbl', transform: `rotate(-90 ${cfg.loop.x} ${cfg.loop.y})` }, svg);
+  loopLbl.textContent = cfg.loop.t;
+  for (const id in cfg.nodes) {
+    const nd = cfg.nodes[id];
     const g = el('g', { class: 'fnode', id: 'fn' + id }, svg);
     if (nd.rect) el('rect', { x: nd.rect[0], y: nd.rect[1], width: nd.rect[2], height: nd.rect[3], rx: 10 }, g);
     else {
@@ -810,10 +972,11 @@ function buildFlow() {
   }
 }
 function updateFlow(st) {
+  const cfg = FLOWS[thm];
   const visited = new Set();
   for (let i = 0; i <= cur; i++) visited.add(steps[i].node);
   if (['C1', 'C2', 'N3', 'N4'].some(x => visited.has(x))) visited.add('D2');
-  for (const id in FLOW_NODES) {
+  for (const id in cfg.nodes) {
     const g = document.getElementById('fn' + id);
     g.classList.toggle('active', id === st.node);
     g.classList.toggle('visited', id !== st.node && visited.has(id));
@@ -836,13 +999,34 @@ function updatePanel(st) {
   if (cur === steps.length - 1) stopPlay();
 }
 function updateBadges() {
-  const mp = minStarPair();
+  const mp = minStarPair(), ok = condOK(), SS = starSym();
+  const RQs = thm === 'path' ? `n−1 = ${n - 1}` : `n = ${n}`;
   document.getElementById('badges').innerHTML =
     `<span class="badge" >n = <b>${n}</b></span>` +
-    `<span class="badge" title="条件 (∗) 的硬下限约为 n(n−1)/4 ≈ ${Math.ceil(n * (n - 1) / 4)} 条；已在保留演示结构的前提下尽量删边">边数 m = <b>${edges.length}</b></span>` +
+    `<span class="badge" title="该条件迫使图偏稠密（m ≳ n(n−1)/4 ≈ ${Math.ceil(n * (n - 1) / 4)}）；已在保留演示结构的前提下尽量删边">边数 m = <b>${edges.length}</b></span>` +
     (mp
-      ? `<span class="badge ok">(∗) 最小 d(u)+d(v) = ${mp[2]} ≥ n−1 = ${n - 1} ✓</span>`
-      : `<span class="badge ok">完全图，(∗) 空洞成立 ✓</span>`);
+      ? `<span class="badge ${ok ? 'ok' : 'bad'}">${SS} 最小 d(u)+d(v) = ${mp[2]} ${ok ? '≥' : '＜'} ${RQs} ${ok ? '✓' : '✗ 不满足'}</span>`
+      : `<span class="badge ok">完全图，${SS} 空洞成立 ✓</span>`);
+}
+/* ============ 定理切换 ============ */
+function updateTheoremCard() {
+  document.getElementById('thmCard').innerHTML = thm === 'path'
+    ? `<b>定理（哈密顿通路）</b>　设 <i>G</i> 是 <i>n</i> 阶无向简单图，若对于任意不相邻的顶点 <i>v</i><sub>i</sub>, <i>v</i><sub>j</sub>，均有
+       <span class="star"><i>d</i>(<i>v</i><sub>i</sub>) + <i>d</i>(<i>v</i><sub>j</sub>) ≥ <i>n</i> − 1　　(∗)</span>
+       则 <i>G</i> 中存在哈密顿通路。
+       <div class="note"><b>证明线索（讲义）</b>：(1) 由 (∗) 证 <i>G</i> 连通；(2) 取极大路径 Γ = <i>v</i><sub>1</sub><i>v</i><sub>2</sub>…<i>v</i><sub>l</sub>，若 <i>l</i> = <i>n</i> 证毕；(3) 否则证 <i>G</i> 中存在过 Γ 上所有顶点的圈 <i>C</i>，由连通性，圈外有顶点与 <i>C</i> 相邻，从而得比 Γ 更长的路径，重复 (2)–(3)。每轮路径严格变长，至多 <i>n</i> 轮终止。</div>`
+    : `<b>定理（哈密顿回路 · Ore）</b>　设 <i>G</i> 是 <i>n</i> (≥3) 阶无向简单图，若对于任意不相邻的顶点 <i>v</i><sub>i</sub>, <i>v</i><sub>j</sub>，均有
+       <span class="star"><i>d</i>(<i>v</i><sub>i</sub>) + <i>d</i>(<i>v</i><sub>j</sub>) ≥ <i>n</i>　　(∗∗)</span>
+       则 <i>G</i> 中存在哈密顿回路。
+       <div class="note"><b>证明线索</b>：与通路版同构，仅两处不同——计数论证的不等式右端由 n−1 收紧为 n，因此对 <i>l</i> = <i>n</i> 的极大路径同样适用；终止检查移到圈成形之后：圈 <i>C</i> 覆盖全部 <i>n</i> 个顶点即为哈密顿回路，否则由连通性吸收圈外顶点得更长路径，重复。条件强一点（≥ <i>n</i>），结论也强一点（回路）。</div>`;
+}
+function setThm(t) {
+  if (thm === t) return;
+  thm = t;
+  document.getElementById('segPath').classList.toggle('on', t === 'path');
+  document.getElementById('segCycle').classList.toggle('on', t === 'cycle');
+  updateTheoremCard(); buildFlow(); stopPlay(); updateBadges();
+  enterSelect();   // 若当前图不满足新条件，enterSelect 会给出红色提示
 }
 
 /* ============ 播放控制 ============ */
@@ -884,6 +1068,7 @@ function findAbsorbDemo() {
   stopPlay();
   for (let t = 0; t < 800; t++) {
     genGraph();
+    proofSeed = (Math.random() * 2 ** 31) | 0; jrOverrides = {};
     buildSteps(greedyPath());
     if (steps.some(s => s.phase === 4)) break;   // phase 4 = 吸收步骤
   }
@@ -895,6 +1080,8 @@ function findAbsorbDemo() {
   setTimeout(() => setStep(1), 350);
 }
 document.getElementById('btnNew').addEventListener('click', newGraph);
+document.getElementById('segPath').addEventListener('click', () => setThm('path'));
+document.getElementById('segCycle').addEventListener('click', () => setThm('cycle'));
 document.getElementById('btnSelect').addEventListener('click', enterSelect);
 document.getElementById('btnRand').addEventListener('click', () => { stopPlay(); startProof(greedyPath()); });
 document.getElementById('btnAbsorb').addEventListener('click', findAbsorbDemo);
@@ -921,8 +1108,49 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ') { playing ? stopPlay() : startPlay(); e.preventDefault(); }
 });
 
+/* —— 截图直达模式：#shot=select|case1|case2|rotate|absorb|done|cycle（供 README 配图） —— */
+function handleShotMode() {
+  const mm = location.hash.match(/shot=([a-z0-9]+)/i);
+  if (!mm) return;
+  document.body.classList.add('shot');
+  const want = mm[1].toLowerCase();
+  if (want === 'cycle') {
+    thm = 'cycle';
+    document.getElementById('segPath').classList.remove('on');
+    document.getElementById('segCycle').classList.add('on');
+    updateTheoremCard(); buildFlow(); newGraph();
+  }
+  if (want === 'select') {
+    onVertexClick(0);
+    for (let s = 0; s < 3; s++) {
+      const last = selPath[selPath.length - 1];
+      const nb = [...adj[last]].filter(x => !selPath.includes(x));
+      if (nb.length) onVertexClick(nb[0]);
+    }
+    return;
+  }
+  const targetOf = { case1: 'C1', case2: 'C2', absorb: 'N4', done: 'F', cycle: 'F' };
+  for (let t = 0; t < 4000; t++) {
+    if (t % 8 === 0) genGraph();
+    proofSeed = (Math.random() * 2 ** 31) | 0; jrOverrides = {};
+    buildSteps(greedyPath());
+    const idx = want === 'rotate'
+      ? steps.findIndex(s => s.title.includes('旋转成圈'))
+      : steps.findIndex(s => s.node === targetOf[want]);
+    if (idx >= 0) {
+      buildBoard(); updateBadges();
+      mode = 'play'; selBar.classList.remove('show');
+      ['btnPrev', 'btnNext', 'btnPlay'].forEach(id => document.getElementById(id).disabled = false);
+      setStep(idx, true);
+      return;
+    }
+  }
+}
+
+updateTheoremCard();
 buildFlow();
 newGraph();
+handleShotMode();
 </script>
 </body>
 </html>

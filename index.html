@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哈密顿通路存在性定理 · 动态证明演示</title>
+<style>
+:root{
+  --bg:#F8FAFC; --card:#FFFFFF; --ink:#1E293B; --muted:#475569; --faint:#94A3B8;
+  --blue:#2563EB; --blue-soft:#DBEAFE; --orange:#F97316; --orange-soft:#FFEDD5;
+  --green:#10B981; --green-soft:#D1FAE5; --line:#E2E8F0;
+  --r:18px; --shadow:0 8px 24px rgba(15,23,42,.07), 0 2px 6px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+header h1{font-size:25px;margin:6px 0 2px;letter-spacing:.5px}
+header .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.theorem{padding:16px 20px;margin-bottom:18px;border-left:5px solid var(--blue)}
+.theorem b{color:var(--blue)}
+.theorem .star{display:block;text-align:center;font-size:17px;margin:6px 0;font-family:Georgia,serif}
+.theorem .note{color:var(--muted);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.canvas-card{padding:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.toolbar .gap{flex:1}
+button{
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;
+  box-shadow:0 2px 5px rgba(15,23,42,.06);
+  transition:background-color .2s,border-color .2s,box-shadow .2s,color .2s;
+}
+button:hover{background:#F1F5F9;border-color:#CBD5E1}
+button:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover{background:#1D4ED8}
+button.go{background:var(--green);border-color:var(--green);color:#fff}
+button.go:hover{background:#059669}
+button svg{width:17px;height:17px;flex:none}
+.slider-box{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.slider-box input[type=range]{width:90px;accent-color:var(--blue);cursor:pointer}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.badge{font-size:13px;background:#F1F5F9;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--muted)}
+.badge b{color:var(--ink)}
+.badge.ok{background:var(--green-soft);border-color:#A7F3D0;color:#047857}
+.selbar{display:none;flex-wrap:wrap;gap:8px;align-items:center;
+  background:var(--green-soft);border:1px solid #A7F3D0;border-radius:12px;
+  padding:8px 12px;margin-bottom:10px;font-size:14px;color:#065F46}
+.selbar.show{display:flex}
+.selbar .msg{flex:1;min-width:200px}
+.selbar button{padding:6px 12px;font-size:13px}
+svg.board{width:100%;height:auto;display:block;border-radius:12px;background:linear-gradient(180deg,#FCFDFF, #F6F8FB)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:10px 6px 2px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:0;border-top:4px solid;border-radius:2px;display:inline-block}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:2px solid}
+/* —— 右侧面板 —— */
+.panel{padding:16px 18px}
+.panel h2{font-size:17px;margin:2px 0 12px}
+/* —— 证明流程分支图 —— */
+#flow{width:100%;height:auto;display:block;margin-bottom:4px}
+.fedge{fill:none;stroke:#94A3B8;stroke-width:1.6}
+.flbl{font-size:11px;fill:var(--faint);font-weight:700;text-anchor:middle}
+.fnode rect,.fnode polygon{fill:#fff;stroke:#CBD5E1;stroke-width:1.5;transition:fill .25s,stroke .25s}
+.fnode text{font-size:12px;fill:var(--muted);text-anchor:middle;font-weight:600}
+.fnode text.fsmall{font-size:11px}
+.fnode.visited rect,.fnode.visited polygon{stroke:#6EE7B7;fill:#ECFDF5}
+.fnode.visited text{fill:#047857}
+.fnode.active rect,.fnode.active polygon{stroke:var(--blue);fill:var(--blue-soft);stroke-width:2.5}
+.fnode.active text{fill:#1D4ED8}
+#fnF.active rect{stroke:var(--green);fill:var(--green-soft)}
+#fnF.active text{fill:#047857}
+.explain{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.explain .etitle{font-weight:700;font-size:15.5px;margin-bottom:6px;color:var(--blue)}
+.explain .etitle.done{color:#047857}
+.explain .edesc{font-size:14.5px;color:var(--ink)}
+.explain .edesc i{font-style:italic;font-family:Georgia,"Times New Roman",serif}
+.tp{color:var(--blue);font-weight:650}
+.tt{color:var(--orange);font-weight:650}
+.tc{color:#059669;font-weight:650}
+.tg{color:var(--faint)}
+.progress{margin-top:14px}
+.progress .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:5px}
+.bar{height:8px;background:#EEF2F7;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:999px;transition:width .3s}
+.kbd-hint{margin-top:10px;font-size:12.5px;color:var(--faint)}
+kbd{background:#F1F5F9;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12px}
+/* —— 底部算法附录 —— */
+.algo{margin-top:18px;padding:20px 24px}
+.algo h2{font-size:18px;margin:0 0 10px}
+.algo h3{font-size:15.5px;margin:18px 0 6px;color:var(--blue)}
+.algo p,.algo li{font-size:14.5px;color:var(--ink)}
+.algo ul{margin:6px 0;padding-left:22px}
+.algo li{margin-bottom:4px}
+.algo pre{background:#0F172A;color:#E2E8F0;border-radius:12px;padding:14px 18px;font-size:13px;line-height:1.75;overflow-x:auto;font-family:Consolas,"Courier New",monospace}
+.algo pre .cm{color:#7DD3FC}
+.algo code{background:#F1F5F9;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:13px;font-family:Consolas,"Courier New",monospace}
+.algo .hl{background:var(--orange-soft);border-radius:4px;padding:0 4px}
+/* —— SVG 元素 —— */
+.e-base{stroke:#E2E8F0;stroke-width:1.6;transition:stroke .15s,stroke-width .15s}
+.e-base.hov{stroke:#64748B;stroke-width:2.4}
+.ov{fill:none;stroke-linecap:round}
+.ov-path{stroke:var(--blue);stroke-width:4.5}
+.ov-cycle{stroke:var(--green);stroke-width:5}
+.ov-S{stroke:var(--blue);stroke-width:3.5}
+.ov-T{stroke:var(--orange);stroke-width:3.5}
+.ov-close{stroke:var(--green);stroke-width:4.5}
+.ov-absorb{stroke:var(--orange);stroke-width:4.5}
+.ov-dropped{stroke:#94A3B8;stroke-width:3;stroke-dasharray:7 7}
+.ov-fS{stroke:var(--blue);stroke-width:2.4;opacity:.17}
+.ov-fT{stroke:var(--orange);stroke-width:2.4;opacity:.22}
+.vx circle{fill:#fff;stroke:#64748B;stroke-width:2;transition:fill .25s,stroke .25s}
+.vx text{font-size:12.5px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.vx{cursor:pointer}
+.vx.v-p circle{fill:var(--blue-soft);stroke:var(--blue)}
+.vx.v-end circle{fill:var(--blue);stroke:#1D4ED8}
+.vx.v-end text{fill:#fff}
+.vx.v-c circle{fill:var(--green-soft);stroke:var(--green)}
+.vx.v-new circle{fill:var(--orange);stroke:#EA580C;animation:pop .55s ease-out;transform-box:fill-box;transform-origin:center}
+.vx.v-new text{fill:#fff}
+.vx.v-out circle{fill:#F1F5F9;stroke:#CBD5E1}
+.vx.v-out text{fill:var(--faint)}
+.vx.v-cand circle{stroke:var(--green);stroke-width:2.6;stroke-dasharray:5 4;fill:#ECFDF5}
+.vx.v-cand:hover circle{fill:#D1FAE5;stroke-width:3.2}
+.vx.v-mark circle{stroke:var(--orange);stroke-width:3.5;fill:#FFF7ED}
+.plabel{font-size:13px;fill:var(--muted);text-anchor:middle;font-family:Georgia,serif;font-style:italic}
+.plabel tspan{font-size:9.5px}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .vx.v-new circle{animation:none}
+  *{transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>哈密顿通路的存在性 —— 动态证明演示</h1>
+    <div class="sub">随机生成一个满足条件 (*) 的图 → 你亲手（或随机）选一条通路 → 按讲义方法「延伸极大 → 构造过 Γ 的圈 → 吸收圈外顶点」逐步扩成哈密顿通路</div>
+  </header>
+
+  <div class="card theorem">
+    <b>定理</b>　设 <i>G</i> 是 <i>n</i> 阶无向简单图，若对于任意不相邻的顶点 <i>v</i><sub>i</sub>, <i>v</i><sub>j</sub>，均有
+    <span class="star"><i>d</i>(<i>v</i><sub>i</sub>) + <i>d</i>(<i>v</i><sub>j</sub>) ≥ <i>n</i> − 1　　(∗)</span>
+    则 <i>G</i> 中存在哈密顿通路。
+    <div class="note"><b>证明线索（讲义）</b>：(1) 由 (∗) 证 <i>G</i> 连通；(2) 取极大路径 Γ = <i>v</i><sub>1</sub><i>v</i><sub>2</sub>…<i>v</i><sub>l</sub>，若 <i>l</i> = <i>n</i> 证毕；(3) 否则证 <i>G</i> 中存在过 Γ 上所有顶点的圈 <i>C</i>，由连通性，圈外有顶点与 <i>C</i> 相邻，从而得比 Γ 更长的路径，重复 (2)–(3)。每轮路径严格变长，至多 <i>n</i> 轮终止。</div>
+  </div>
+
+  <div class="grid">
+    <div class="card canvas-card">
+      <div class="toolbar">
+        <button class="primary" id="btnNew" title="重新随机生成满足 (*) 的图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          随机新图
+        </button>
+        <button id="btnSelect" title="进入选路模式，自己点击顶点构造通路">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          自选通路
+        </button>
+        <button id="btnRand" title="随机选一条较长通路并立刻开始演示">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          随机通路
+        </button>
+        <button id="btnAbsorb" title="随机搜索一个必须经过『构造圈+吸收顶点』步骤的案例">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          找含「吸收」的案例
+        </button>
+        <div class="slider-box">
+          <label for="rngN">顶点数 <b id="lblN">10</b></label>
+          <input type="range" id="rngN" min="6" max="16" step="1" value="10">
+        </div>
+        <div class="gap"></div>
+        <button id="btnPrev" aria-label="上一步">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button class="primary" id="btnPlay" aria-label="自动播放">
+          <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+          <span id="lblPlay">播放</span>
+        </button>
+        <button id="btnNext" aria-label="下一步">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <div class="slider-box">
+          <label for="rngSpd">速度</label>
+          <input type="range" id="rngSpd" min="0.5" max="2.5" step="0.25" value="1">
+        </div>
+      </div>
+
+      <div class="badges" id="badges"></div>
+
+      <div class="selbar" id="selBar">
+        <span class="msg" id="selMsg">选路模式：点击任意顶点作为通路起点</span>
+        <button id="btnUndo">撤销</button>
+        <button id="btnClear">清空</button>
+        <button id="btnFill">随机填充</button>
+        <button class="go" id="btnStart">开始证明 ▶</button>
+      </div>
+
+      <svg class="board" id="board" viewBox="0 0 900 660" role="img" aria-label="图论证明演示画布"></svg>
+
+      <div class="legend">
+        <span><i class="sw" style="border-color:var(--blue)"></i>通路 Γ</span>
+        <span><i class="sw" style="border-color:var(--blue);opacity:.45"></i>v<sub>1</sub> 的邻边</span>
+        <span><i class="sw" style="border-color:var(--orange)"></i>v<sub>l</sub> 的邻边</span>
+        <span><i class="sw" style="border-color:var(--green)"></i>圈 C</span>
+        <span><i class="sw" style="border-color:#94A3B8;border-top-style:dashed"></i>被弃用的边</span>
+        <span><i class="dot" style="background:var(--blue);border-color:#1D4ED8"></i>端点 v<sub>1</sub>/v<sub>l</sub></span>
+        <span><i class="dot" style="background:var(--orange);border-color:#EA580C"></i>新加入顶点</span>
+        <span><i class="dot" style="background:#FFF7ED;border-color:var(--orange)"></i>候选 v<sub>i<sub>r</sub>−1</sub></span>
+        <span><i class="dot" style="background:#ECFDF5;border-color:var(--green);border-style:dashed"></i>可选的下一顶点</span>
+      </div>
+    </div>
+
+    <div class="card panel">
+      <h2>证明流程</h2>
+      <svg id="flow" viewBox="0 0 360 610" role="img" aria-label="证明流程分支图"></svg>
+      <div class="explain">
+        <div class="etitle" id="eTitle"></div>
+        <div class="edesc" id="eDesc"></div>
+      </div>
+      <div class="progress">
+        <div class="row"><span id="lblStep"></span><span id="lblRound"></span></div>
+        <div class="bar"><i id="barFill" style="width:0%"></i></div>
+      </div>
+      <div class="kbd-hint">快捷键：<kbd>←</kbd>/<kbd>→</kbd> 上一步 / 下一步，<kbd>空格</kbd> 播放 / 暂停，选路时 <kbd>Enter</kbd> 开始证明</div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ 工具 ============ */
+const rnd = m => Math.floor(Math.random() * m);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1);[b[i], b[j]] = [b[j], b[i]]; } return b; };
+const sub = i => `<i>v</i><sub>${i}</sub>`;     // HTML 下标（1 起标号，与讲义一致）
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR = RM ? 0 : 520;
+
+/* ============ 图数据 ============ */
+let n = 10, adj = [], edges = [], steps = [], cur = 0, totalRounds = 0;
+let mode = 'select', selPath = [];
+
+/* —— 生成满足 (*) 的随机图，并做两重优化 ——
+   ① 边极小化：反复删边直到“再删任何一条边都会破坏 (∗)”；
+   ② 结构筛选：多生成几个候选，挑“极大路径容易卡在 l<n”的图，
+      让情形②、吸收等分支更常出现。 */
+function syncEdges() {
+  edges = [];
+  for (let i = 0; i < n; i++) for (const j of adj[i]) if (i < j) edges.push([i, j]);
+}
+function genGraphOnce() {
+  adj = Array.from({ length: n }, () => new Set());
+  if (Math.random() < 0.5) {
+    /* 随机补边法 */
+    let guard = 0;
+    while (guard++ < 20000) {
+      let worst = null, ws = Infinity;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        if (adj[i].has(j)) continue;
+        const s = adj[i].size + adj[j].size;
+        if (s < n - 1 && s < ws) { ws = s; worst = [i, j]; }
+      }
+      if (!worst) break;
+      const [a, b] = worst;
+      if (Math.random() < 0.45) { adj[a].add(b); adj[b].add(a); }
+      else {
+        const t = adj[a].size <= adj[b].size ? a : b;
+        const nonNb = [];
+        for (let u = 0; u < n; u++) if (u !== t && !adj[t].has(u)) nonNb.push(u);
+        const lowest = Math.min(...nonNb.map(u => adj[u].size));
+        const pool = nonNb.filter(u => adj[u].size <= lowest + (Math.random() < 0.35 ? 1 : 0));
+        const u = pick(pool);
+        adj[t].add(u); adj[u].add(t);
+      }
+    }
+  } else {
+    /* 分裂图基底：团 C + 独立集 I（I 与 C 完全相连），是 (∗) 的近极值结构，
+       极大路径容易在独立集端点处卡住 */
+    const ids = shuffle([...Array(n).keys()]);
+    const c = Math.ceil((n - 1) / 2);
+    const C = ids.slice(0, c), I = ids.slice(c);
+    for (let x = 0; x < c; x++) for (let y = x + 1; y < c; y++) { adj[C[x]].add(C[y]); adj[C[y]].add(C[x]); }
+    for (const i of I) for (const h of C) { adj[i].add(h); adj[h].add(i); }
+    for (let t = rnd(3); t > 0; t--) {           // 少量扰动边，打破对称
+      const a = pick(I), b = pick(I);
+      if (a !== b) { adj[a].add(b); adj[b].add(a); }
+    }
+  }
+  syncEdges();
+}
+function removableEdge(a, b) {
+  const da = adj[a].size - 1, db = adj[b].size - 1;
+  if (da + db < n - 1) return false;
+  for (let x = 0; x < n; x++) {
+    if (x === a || x === b) continue;
+    if (!adj[a].has(x) && da + adj[x].size < n - 1) return false;
+    if (!adj[b].has(x) && db + adj[x].size < n - 1) return false;
+  }
+  return true;
+}
+/* 保结构删边：只删既不破坏 (∗)、也不明显降低“卡住率”的边 */
+function trimEdges() {
+  const orig = stuckScore();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    syncEdges();
+    for (const [a, b] of shuffle(edges)) {
+      if (!adj[a].has(b) || !removableEdge(a, b)) continue;
+      adj[a].delete(b); adj[b].delete(a);
+      if (orig - stuckScore() > 0.1) { adj[a].add(b); adj[b].add(a); }
+      else changed = true;
+    }
+  }
+}
+function maximalLenTrial() {
+  const path = [rnd(n)], inP = new Set(path);
+  while (true) {
+    const extT = [...adj[path[path.length - 1]]].filter(x => !inP.has(x));
+    if (extT.length) { const u = pick(extT); path.push(u); inP.add(u); continue; }
+    const extH = [...adj[path[0]]].filter(x => !inP.has(x));
+    if (extH.length) { const u = pick(extH); path.unshift(u); inP.add(u); continue; }
+    break;
+  }
+  return path.length;
+}
+function stuckScore() {
+  let stuck = 0; const T = 24;
+  for (let t = 0; t < T; t++) if (maximalLenTrial() < n) stuck++;
+  return stuck / T;
+}
+function genGraph() {
+  let bestAdj = null, bestScore = -1, bestM = Infinity;
+  for (let att = 0; att < 16; att++) {
+    genGraphOnce();
+    trimEdges();
+    syncEdges();
+    const s = stuckScore();
+    if (s > bestScore + 0.05 || (s > bestScore - 0.05 && edges.length < bestM)) {
+      bestScore = Math.max(bestScore, s);
+      bestAdj = adj.map(st => new Set(st));
+      bestM = edges.length;
+    }
+    if (bestScore >= 0.4) break;
+  }
+  adj = bestAdj;
+  syncEdges();
+}
+
+function greedyPath() {
+  const cap = Math.max(3, Math.round(n * (0.35 + Math.random() * 0.3)));
+  let v = rnd(n); const path = [v]; const vis = new Set([v]);
+  while (path.length < cap) {
+    const nb = [...adj[path[path.length - 1]]].filter(x => !vis.has(x));
+    if (!nb.length) break;
+    const u = pick(nb); path.push(u); vis.add(u);
+  }
+  return path;
+}
+
+/* ============ 布局（构建期一次算好） ============ */
+const W = 900, H = 660, CX = 450, CY = 345, R = 252;
+function circleT() {
+  const t = {};
+  for (let v = 0; v < n; v++) { const a = -Math.PI / 2 + 2 * Math.PI * v / n; t[v] = { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) }; }
+  return t;
+}
+function lineT(path) {
+  const t = {}, L = path.length, x0 = 75, x1 = 825, y = 445;
+  path.forEach((v, i) => { t[v] = { x: L === 1 ? CX : x0 + (x1 - x0) * i / (L - 1), y }; });
+  const rest = [...Array(n).keys()].filter(v => !path.includes(v));
+  rest.forEach((v, i) => { t[v] = { x: rest.length === 1 ? CX : 150 + 600 * i / (rest.length - 1), y: 80 }; });
+  return t;
+}
+function cycleT(cycle) {
+  const t = {}, m = cycle.length;
+  cycle.forEach((v, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / m; t[v] = { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) }; });
+  const rest = [...Array(n).keys()].filter(v => !cycle.includes(v));
+  rest.forEach((v, i) => {
+    const a = 2 * Math.PI * i / Math.max(rest.length, 1), r = rest.length === 1 ? 0 : 75;
+    t[v] = { x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) };
+  });
+  return t;
+}
+
+/* ============ 证明步骤构建 ============ */
+function pathOv(path, cls) { const r = []; for (let i = 0; i < path.length - 1; i++) r.push({ a: path[i], b: path[i + 1], cls, curve: 0 }); return r; }
+function vcls(path, cycle, special) {
+  const m = {};
+  if (path) { path.forEach(v => m[v] = 'p'); m[path[0]] = 'end'; m[path[path.length - 1]] = 'end'; }
+  if (cycle) cycle.forEach(v => m[v] = 'c');
+  return Object.assign(m, special || {});
+}
+function plabelsLine(path) { const m = {}; path.forEach((v, i) => m[v] = String(i + 1)); return m; }
+function endLab(path) { return path.length < 2 ? { [path[0]]: '1' } : { [path[0]]: '1', [path[path.length - 1]]: 'l' }; }
+
+function minStarPair() {  // 不相邻对中度数和最小者；完全图返回 null
+  let best = null, bs = Infinity;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (adj[i].has(j)) continue;
+    const s = adj[i].size + adj[j].size;
+    if (s < bs) { bs = s; best = [i, j, s]; }
+  }
+  return best;
+}
+
+function buildSteps(initPath) {
+  steps = []; totalRounds = 0;
+  const m = edges.length, mp = minStarPair();
+
+  /* —— (1) 条件 (*) 与连通性 —— */
+  steps.push({
+    phase: 0, node: 'N0', targets: circleT(), baseOp: .75, ov: [], vc: {},
+    title: '(1) 验证条件 (∗)，并由它推出 G 连通',
+    desc: (mp
+      ? `随机生成 <b>n = ${n}</b> 阶图，<b>m = ${m}</b> 条边——在不破坏 (∗) 与图的“可演示结构”的前提下，能删的边已尽量删去。` +
+        `（条件 (∗) 本身迫使 m ≳ n(n−1)/4 ≈ ${Math.ceil(n * (n - 1) / 4)}，满足该条件的图必然偏稠密，这是定理条件的内在性质。）` +
+        `所有不相邻顶点对中，度数和最小的是顶点 ${mp[0]} 与顶点 ${mp[1]}：d+d = <b>${mp[2]} ≥ n−1 = ${n - 1}</b> ✓。`
+      : `生成的是完全图：不存在不相邻顶点对，(∗) 空洞成立。`) +
+      `<br><b>连通性（反证）：</b>若 G 不连通，取分属两个连通分支、阶数 n₁+n₂ ≤ n 的顶点 u, w（必不相邻），则 d(u)+d(w) ≤ (n₁−1)+(n₂−1) ≤ n−2 ＜ n−1，与 (∗) 矛盾。<span class="tg">（悬停顶点可查看度数）</span>`
+  });
+
+  /* —— 初始通路 —— */
+  let path = [...initPath];
+  steps.push({
+    phase: 1, node: 'N1', targets: circleT(), baseOp: .55, ov: pathOv(path, 'path'),
+    vc: vcls(path), plab: endLab(path),
+    title: '初始通路 Γ',
+    desc: `选定的<span class="tp">通路 Γ</span> 含 <b>${path.length}</b> 个顶点（蓝色）。证明对<b>任意</b>初始路径都有效——第一步先把它延伸成极大路径。`
+  });
+
+  let round = 0;
+  while (round++ < n + 2) {
+    totalRounds = round;
+    /* —— (2) 延伸到极大 —— */
+    while (true) {
+      const inP = new Set(path);
+      const tail = path[path.length - 1], head = path[0];
+      const extT = [...adj[tail]].filter(x => !inP.has(x));
+      const extH = [...adj[head]].filter(x => !inP.has(x));
+      let u, side;
+      if (extT.length) { u = pick(extT); path = [...path, u]; side = `尾端点 ${sub('l')}（顶点 ${tail}）`; }
+      else if (extH.length) { u = pick(extH); path = [u, ...path]; side = `头端点 ${sub(1)}（顶点 ${head}）`; }
+      else break;
+      steps.push({
+        phase: 1, node: 'N1', targets: circleT(), baseOp: .55, ov: pathOv(path, 'path'),
+        vc: vcls(path, null, { [u]: 'new' }), plab: endLab(path),
+        title: '延伸路径',
+        desc: `${side}在 Γ 外还有邻居 —— 把<span class="tt">顶点 ${u}</span> 接上去，Γ 增长到 <b>${path.length}</b> 个顶点。只要端点还能向外走，就继续延伸。`
+      });
+    }
+
+    const l = path.length, v1 = path[0], vl = path[l - 1];
+
+    /* —— (2) 极大路径 + 终止检查 —— */
+    const endFaded = [];
+    adj[v1].forEach(u => { if (path.indexOf(u) !== 1) endFaded.push({ a: v1, b: u, cls: 'fS', curve: 1 }); });
+    adj[vl].forEach(u => { if (path.indexOf(u) !== l - 2) endFaded.push({ a: vl, b: u, cls: 'fT', curve: -1 }); });
+    const isDone = (l === n);
+    steps.push({
+      phase: 2, node: 'D1', targets: lineT(path), baseOp: .16,
+      ov: [...endFaded, ...pathOv(path, 'path')],
+      vc: vcls(path), plab: plabelsLine(path),
+      title: '(2) 极大路径 Γ 与终止检查',
+      desc: `两端都延伸不动了，得极大路径 <span class="tp">Γ = ${sub(1)}${sub(2)}⋯${sub('l')}</span>，<b>l = ${l}</b>（拉直来看）。` +
+        `由极大性，${sub(1)} 的全部 ${adj[v1].size} 个邻居、${sub('l')} 的全部 ${adj[vl].size} 个邻居都在 Γ 上。` +
+        (isDone
+          ? `<br><b>终止检查：l = n = ${n}</b> —— Γ 已经过所有顶点，它就是哈密顿通路！`
+          : `<br><b>终止检查：l = ${l} ＜ n = ${n}</b>，还有 ${n - l} 个顶点在 Γ 外 —— 进入 (3)：构造一个过 Γ 上<b>所有</b>顶点的圈 C。`)
+    });
+
+    if (isDone) {
+      steps.push({
+        phase: 5, node: 'F', targets: lineT(path), baseOp: .14,
+        ov: pathOv(path, 'path'), vc: vcls(path), plab: plabelsLine(path), done: true,
+        title: '哈密顿通路 ∎',
+        desc: `<span class="tp">Γ = ${sub(1)}⋯${sub(n)}</span> 经过全部 <b>${n}</b> 个顶点，每个恰好一次 —— <b>哈密顿通路得证 ∎</b>` +
+          `（共 ${round} 轮）。注意结论是“通路”而非“圈”：条件 (∗) 比 Dirac 条件 δ(G) ≥ n/2 弱，只够保证通路。` +
+          `每轮路径严格变长，这正是反证法里“与 Γ 极大矛盾”之处 —— 矛盾在构造中化为前进。`
+      });
+      break;
+    }
+
+    /* —— (3) 构造过 Γ 全部顶点的圈 C —— */
+    let cycle;
+    if (adj[v1].has(vl)) {
+      /* 情形 ① */
+      cycle = [...path];
+      steps.push({
+        phase: 3, node: 'C1', targets: lineT(path), baseOp: .14,
+        ov: [...pathOv(path, 'path'), { a: v1, b: vl, cls: 'close', curve: 1 }],
+        vc: vcls(path), plab: plabelsLine(path),
+        title: `(3) 情形①：(${sub(1)}, ${sub('l')}) ∈ G`,
+        desc: `${sub(1)} 与 ${sub('l')} 本来就相邻！<span class="tc">Γ ∪ (${sub(1)}, ${sub('l')})</span> 即为 G 中过 Γ 全部顶点的圈 C。`
+      });
+    } else {
+      /* 情形 ②：计数论证 + 交叉弦 */
+      const nbPos = [];                       // v1 的邻居在 Γ 上的位置（0 基）
+      for (let j = 1; j < l; j++) if (adj[v1].has(path[j])) nbPos.push(j);
+      const k = nbPos.length;                 // k = d(v1)
+      const marks = nbPos.filter(j => j >= 2).map(j => j - 1);     // 左移位置 i_r − 1
+      const options = nbPos.filter(j => j >= 2 && adj[vl].has(path[j - 1]));
+      const jr = pick(options);               // path[jr] = v_{i_r}，path[jr-1] = v_{i_r −1}
+      const faded = [
+        ...nbPos.map(j => ({ a: v1, b: path[j], cls: 'fS', curve: 1 })),
+        ...[...adj[vl]].map(u => ({ a: vl, b: u, cls: 'fT', curve: -1 }))
+      ];
+      const markCls = {}; marks.forEach(i => markCls[path[i]] = 'mark');
+      steps.push({
+        phase: 3, node: 'C2', targets: lineT(path), baseOp: .12,
+        ov: [...faded, ...pathOv(path, 'path'),
+          { a: v1, b: path[jr], cls: 'S', curve: 1 },
+          { a: vl, b: path[jr - 1], cls: 'T', curve: -1 }],
+        vc: vcls(path, null, markCls), plab: plabelsLine(path),
+        title: '(3) 情形②：计数论证找交叉弦',
+        desc: `${sub(1)} 与 ${sub('l')} 不相邻。设 ${sub(1)} 与 Γ 上的 <span class="tp">${sub('i_1')}=${sub(2)}, ${sub('i_2')}, …, ${sub('i_k')}</span> 相邻，k = d(${sub(1)}) = <b>${k}</b> ≥ 2` +
+          `（若 k = 1，则 d(${sub(1)})+d(${sub('l')}) ≤ 1+(l−2) = ${l - 1} ＜ n−1，违反 (∗)）。` +
+          `<br>又 ${sub('l')} 至少与<span class="tt">左移点</span> ${sub('i_2−1')}, …, ${sub('i_k−1')}（橙环标记）之一相邻 —— <b>原因：</b>否则 ` +
+          `d(${sub('l')}) ≤ (l−2)−(k−1)，于是 d(${sub(1)})+d(${sub('l')}) ≤ k + l−k−1 = l−1 = ${l - 1} ＜ n−1 = ${n - 1}，仍违反 (∗)。` +
+          `<br>本图取 ${sub('i_r')} = ${sub(jr + 1)}：弦 <span class="tp">(${sub(1)}, ${sub(jr + 1)})</span> 与 <span class="tt">(${sub(jr)}, ${sub('l')})</span> 构成交叉对。`
+      });
+      cycle = path.slice(0, jr).concat(path.slice(jr).reverse());
+      const cycOv = [];
+      for (let t = 0; t < jr - 1; t++) cycOv.push({ a: path[t], b: path[t + 1], cls: 'cycle', curve: 0 });
+      cycOv.push({ a: path[jr - 1], b: vl, cls: 'cycle', curve: -1 });
+      for (let t = l - 1; t > jr; t--) cycOv.push({ a: path[t], b: path[t - 1], cls: 'cycle', curve: 0 });
+      cycOv.push({ a: path[jr], b: v1, cls: 'cycle', curve: 1 });
+      steps.push({
+        phase: 3, node: 'C2', targets: lineT(path), baseOp: .12,
+        ov: [{ a: path[jr - 1], b: path[jr], cls: 'dropped', curve: 0 }, ...cycOv],
+        vc: vcls(null, cycle), plab: plabelsLine(path),
+        title: '(3) 旋转成圈（讲义图(1)）',
+        desc: `新走法：${sub(1)} → ⋯ → ${sub(jr)}，经<span class="tt">橙弦</span>跳到 ${sub('l')}，倒走 ${sub('l')} → ⋯ → ${sub(jr + 1)}，` +
+          `再经<span class="tp">蓝弦</span>回到 ${sub(1)} —— Γ 上每个顶点恰好经过一次，得到<span class="tc">圈 C</span>。` +
+          `原路径边 (${sub(jr)}, ${sub(jr + 1)}) 被去掉（灰色虚线），正对应讲义“(1)中图去掉边 (v<sub>i<sub>r</sub>−1</sub>, v<sub>i<sub>r</sub></sub>)”。`
+      });
+    }
+
+    /* —— 圈成形（圆形布局） —— */
+    const cTargets = cycleT(cycle);
+    const cycOv2 = [];
+    for (let t = 0; t < cycle.length; t++) cycOv2.push({ a: cycle[t], b: cycle[(t + 1) % cycle.length], cls: 'cycle', curve: 0 });
+    const outSpecial = {};
+    for (let v = 0; v < n; v++) if (!cycle.includes(v)) outSpecial[v] = 'out';
+    steps.push({
+      phase: 3, node: 'N3', targets: cTargets, baseOp: .25, ov: cycOv2,
+      vc: vcls(null, cycle, outSpecial), plab: {},
+      title: '过 Γ 全部顶点的圈 C',
+      desc: `把圈 C 摆成圆形：含 <b>${cycle.length}</b> 个顶点（= Γ 的全部顶点），圈外还有 <b>${n - cycle.length}</b> 个（中央灰色）。` +
+        `由 (1) 的连通性，圈外必有顶点与 C 上某顶点相邻。`
+    });
+
+    /* —— (3) 吸收圈外顶点（讲义图(2)） —— */
+    const inC = new Set(cycle);
+    let found = null;
+    for (const u of shuffle([...Array(n).keys()].filter(v => !inC.has(v)))) {
+      const ws = [...adj[u]].filter(w => inC.has(w));
+      if (ws.length) { found = [u, pick(ws)]; break; }
+    }
+    const [u, w] = found;
+    const j = cycle.indexOf(w), mlen = cycle.length;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const newPath = [u];
+    for (let t = 0; t < mlen; t++) newPath.push(cycle[(j + dir * t + 2 * mlen) % mlen]);
+    const dropA = w, dropB = cycle[(j - dir + mlen) % mlen];
+
+    steps.push({
+      phase: 4, node: 'N4', targets: cTargets, baseOp: .22,
+      ov: [...cycOv2.filter(e => !(e.a === dropA && e.b === dropB) && !(e.a === dropB && e.b === dropA)),
+        { a: dropA, b: dropB, cls: 'dropped', curve: 0 },
+        { a: u, b: w, cls: 'absorb', curve: 0 }],
+      vc: vcls(null, cycle, Object.assign({}, outSpecial, { [u]: 'new' })), plab: {},
+      title: '剪开圈 C，吸收圈外顶点（讲义图(2)）',
+      desc: `圈外的<span class="tt">顶点 ${u}</span> 与 C 上的顶点 ${w} 相邻（橙边，对应图(2)中 v<sub>i+1</sub> ~ v<sub>i</sub>）。` +
+        `剪断一条圈边（虚线），把顶点 ${u} 接上 —— 得到含 <b>${newPath.length}</b> 个顶点的通路，<b>比 Γ 更长</b>。` +
+        `<span class="tg">（反证法在此宣告与“Γ 极大”矛盾；构造法则带着更长的路径重复 (2)–(3)。）</span>`
+    });
+
+    path = newPath;
+    steps.push({
+      phase: 1, node: 'N1', targets: cTargets, baseOp: .22,
+      ov: pathOv(path, 'path'),
+      vc: vcls(path, null, { [u]: 'new' }), plab: endLab(path),
+      title: `更长的通路 Γ（进入第 ${round + 1} 轮）`,
+      desc: `新<span class="tp">通路 Γ</span> 含 <b>${path.length}</b> 个顶点。路径每轮至少加长 1，至多再 ${n - path.length} 轮便覆盖全图。回到 (2)：延伸 → 检查 → 必要时再造圈。`
+    });
+  }
+}
+
+/* ============ 渲染 ============ */
+const board = document.getElementById('board');
+const NS = 'http://www.w3.org/2000/svg';
+let pos = {}, fromPos = {}, toPos = {}, animStart = 0, animToken = 0;
+let gBase, gOv, gVert, gPlab, baseEls = [], vertEls = [], ovSpecs = [], plabEls = [];
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+}
+
+function buildBoard() {
+  board.innerHTML = '';
+  gBase = el('g', {}, board); gOv = el('g', {}, board);
+  gVert = el('g', {}, board); gPlab = el('g', {}, board);
+  baseEls = edges.map(([a, b]) => {
+    const ln = el('line', { class: 'e-base' }, gBase);
+    return { a, b, ln };
+  });
+  vertEls = [];
+  for (let v = 0; v < n; v++) {
+    const g = el('g', { class: 'vx' }, gVert);
+    const c = el('circle', { r: 16 }, g);
+    const t = el('text', {}, g); t.textContent = v;
+    const tip = el('title', {}, g); tip.textContent = `顶点 ${v} · 度数 ${adj[v].size}`;
+    g.addEventListener('mouseenter', () => baseEls.forEach(e => { if (e.a === v || e.b === v) e.ln.classList.add('hov'); }));
+    g.addEventListener('mouseleave', () => baseEls.forEach(e => e.ln.classList.remove('hov')));
+    g.addEventListener('click', () => onVertexClick(v));
+    vertEls.push({ g, c, t });
+  }
+  pos = circleT();
+}
+
+function setOverlay(ovList, vcMap, plabMap, baseOp) {
+  gOv.innerHTML = ''; gPlab.innerHTML = '';
+  ovSpecs = ovList.map(spec => ({ ...spec, el: el('path', { class: `ov ov-${spec.cls}` }, gOv) }));
+  plabEls = [];
+  for (const v in (plabMap || {})) {
+    const txt = el('text', { class: 'plabel' }, gPlab);
+    txt.appendChild(document.createTextNode('v'));
+    const ts = el('tspan', { dy: 4 }, txt); ts.textContent = plabMap[v];
+    plabEls.push({ v: +v, txt });
+  }
+  for (let v = 0; v < n; v++) {
+    vertEls[v].g.setAttribute('class', 'vx' + (vcMap[v] ? ' v-' + vcMap[v] : ''));
+  }
+  gBase.style.opacity = baseOp;
+}
+
+function edgeD(spec) {
+  const A = pos[spec.a], B = pos[spec.b];
+  if (!spec.curve) return `M${A.x},${A.y} L${B.x},${B.y}`;
+  const mx = (A.x + B.x) / 2, span = Math.abs(A.x - B.x);
+  const h = Math.min(42 + span * 0.34, 295);
+  const my = (A.y + B.y) / 2 - spec.curve * h;
+  return `M${A.x},${A.y} Q${mx},${my} ${B.x},${B.y}`;
+}
+
+function redraw() {
+  baseEls.forEach(e => {
+    const A = pos[e.a], B = pos[e.b];
+    e.ln.setAttribute('x1', A.x); e.ln.setAttribute('y1', A.y);
+    e.ln.setAttribute('x2', B.x); e.ln.setAttribute('y2', B.y);
+  });
+  ovSpecs.forEach(s => s.el.setAttribute('d', edgeD(s)));
+  vertEls.forEach((ve, v) => {
+    ve.c.setAttribute('cx', pos[v].x); ve.c.setAttribute('cy', pos[v].y);
+    ve.t.setAttribute('x', pos[v].x); ve.t.setAttribute('y', pos[v].y);
+  });
+  plabEls.forEach(p => {
+    p.txt.setAttribute('x', pos[p.v].x);
+    p.txt.setAttribute('y', pos[p.v].y + 36);
+  });
+}
+
+function setStep(i, instant) {
+  cur = Math.max(0, Math.min(i, steps.length - 1));
+  const st = steps[cur];
+  fromPos = {}; for (const v in pos) fromPos[v] = { ...pos[v] };
+  toPos = st.targets;
+  setOverlay(st.ov, st.vc, st.plab, st.baseOp);
+  updatePanel(st);
+  animStart = performance.now();
+  const token = ++animToken;
+  const dur = instant ? 0 : DUR;
+  (function tick() {
+    if (token !== animToken) return;
+    const t = dur ? Math.min(1, (performance.now() - animStart) / dur) : 1;
+    const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    for (let v = 0; v < n; v++) {
+      pos[v] = {
+        x: fromPos[v].x + (toPos[v].x - fromPos[v].x) * e,
+        y: fromPos[v].y + (toPos[v].y - fromPos[v].y) * e
+      };
+    }
+    redraw();
+    if (t < 1) requestAnimationFrame(tick);
+  })();
+}
+
+/* ============ 选路模式 ============ */
+const selBar = document.getElementById('selBar');
+function candSet() {
+  if (!selPath.length) return new Set([...Array(n).keys()]);
+  const last = selPath[selPath.length - 1];
+  return new Set([...adj[last]].filter(x => !selPath.includes(x)));
+}
+function renderSelect() {
+  const cands = candSet();
+  const vc = {};
+  cands.forEach(v => vc[v] = 'cand');
+  selPath.forEach(v => vc[v] = 'p');
+  if (selPath.length) { vc[selPath[0]] = 'end'; vc[selPath[selPath.length - 1]] = 'end'; }
+  setOverlay(pathOv(selPath, 'path'), vc, selPath.length ? endLab(selPath) : {}, .6);
+  redraw();
+  const msg = document.getElementById('selMsg');
+  if (!selPath.length) msg.innerHTML = '选路模式：点击任意顶点作为通路起点';
+  else if (cands.size) msg.innerHTML = `已选 <b>${selPath.length}</b> 个顶点（${selPath.join(' → ')}）；虚线绿环 = 可接的下一顶点，点击末端可撤销`;
+  else msg.innerHTML = `已选 <b>${selPath.length}</b> 个顶点（${selPath.join(' → ')}）；无法再延伸，可以开始证明`;
+  document.getElementById('btnStart').disabled = selPath.length < 2;
+}
+function onVertexClick(v) {
+  if (mode !== 'select') return;
+  if (!selPath.length) selPath.push(v);
+  else {
+    const last = selPath[selPath.length - 1];
+    if (v === last) selPath.pop();
+    else if (adj[last].has(v) && !selPath.includes(v)) selPath.push(v);
+    else return;
+  }
+  renderSelect();
+}
+function enterSelect() {
+  stopPlay();
+  mode = 'select'; selPath = [];
+  selBar.classList.add('show');
+  ['btnPrev', 'btnNext', 'btnPlay'].forEach(id => document.getElementById(id).disabled = true);
+  pos = circleT();
+  renderSelect();
+  clearFlow();
+  document.getElementById('eTitle').textContent = '请构造你的初始通路';
+  document.getElementById('eTitle').className = 'etitle';
+  document.getElementById('eDesc').innerHTML =
+    '在左图中<b>依次点击相邻顶点</b>构造一条通路（任意路径都行——定理的证明不挑起点）。' +
+    '虚线绿环表示可接的下一个顶点；点击通路末端可撤销一步。选好后点 <b>开始证明 ▶</b>，' +
+    '或直接用工具栏的「随机通路」。';
+  document.getElementById('lblStep').textContent = '选路模式';
+  document.getElementById('lblRound').textContent = '';
+  document.getElementById('barFill').style.width = '0%';
+}
+function startProof(initPath) {
+  mode = 'play';
+  selBar.classList.remove('show');
+  ['btnPrev', 'btnNext', 'btnPlay'].forEach(id => document.getElementById(id).disabled = false);
+  buildSteps(initPath);
+  setStep(0, true);
+  setTimeout(() => setStep(1), 350);
+}
+
+/* ============ 面板：证明流程分支图 ============ */
+const FLOW_NODES = {
+  N0: { rect: [60, 6, 240, 44],   lines: ['(1) 验证条件 (∗)', '⇒ G 连通'] },
+  N1: { rect: [60, 84, 240, 44],  lines: ['(2) 延伸 Γ 至极大路径', 'Γ = v₁v₂⋯vₗ'] },
+  D1: { diamond: [180, 178, 130, 52], lines: ['l = n ?'] },
+  D2: { diamond: [180, 262, 154, 58], lines: ['v₁ ~ vₗ ?'] },
+  C1: { rect: [8, 322, 160, 48],  lines: ['情形① 端点相邻', 'Γ ∪ (v₁,vₗ) 即为圈'], small: true },
+  C2: { rect: [192, 322, 160, 48], lines: ['情形② 计数论证', '交叉弦旋转成圈'], small: true },
+  N3: { rect: [60, 408, 240, 42], lines: ['圈 C：过 Γ 全部顶点'] },
+  N4: { rect: [60, 478, 240, 44], lines: ['由连通性吸收圈外顶点'] },
+  F:  { rect: [60, 556, 240, 44], lines: ['哈密顿通路 ∎'] }
+};
+const FLOW_EDGES = [
+  'M180,50 V80', 'M180,128 V148', 'M180,204 V229',
+  'M115,178 H30 V578 H56',                       // D1 —是→ ∎
+  'M103,262 H88 V318', 'M257,262 H272 V318',     // D2 → 情形①/②
+  'M88,370 V390 H180', 'M272,370 V390 H180',     // 汇合（无箭头）
+  'M180,390 V404', 'M180,450 V474',
+  'M300,500 H336 V106 H304'                      // N4 —循环→ N1
+];
+const FLOW_LBLS = [[72, 172, '是'], [191, 222, '否'], [80, 252, '①'], [280, 252, '②']];
+function buildFlow() {
+  const svg = document.getElementById('flow');
+  svg.innerHTML = '';
+  const defs = el('defs', {}, svg);
+  const mk = el('marker', { id: 'arr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+  el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#94A3B8' }, mk);
+  FLOW_EDGES.forEach((d, i) => el('path', { d, class: 'fedge', 'marker-end': (i === 6 || i === 7) ? 'none' : 'url(#arr)' }, svg));
+  FLOW_LBLS.forEach(([x, y, t]) => { const e = el('text', { x, y, class: 'flbl' }, svg); e.textContent = t; });
+  const loopLbl = el('text', { x: 344, y: 440, class: 'flbl', transform: 'rotate(-90 344 440)' }, svg);
+  loopLbl.textContent = '更长的 Γ · 重复 (2)(3)';
+  for (const id in FLOW_NODES) {
+    const nd = FLOW_NODES[id];
+    const g = el('g', { class: 'fnode', id: 'fn' + id }, svg);
+    if (nd.rect) el('rect', { x: nd.rect[0], y: nd.rect[1], width: nd.rect[2], height: nd.rect[3], rx: 10 }, g);
+    else {
+      const [cx, cy, w, h] = nd.diamond;
+      el('polygon', { points: `${cx},${cy - h / 2} ${cx + w / 2},${cy} ${cx},${cy + h / 2} ${cx - w / 2},${cy}` }, g);
+    }
+    const cx = nd.rect ? nd.rect[0] + nd.rect[2] / 2 : nd.diamond[0];
+    const baseY = nd.rect ? nd.rect[1] : nd.diamond[1];
+    nd.lines.forEach((ln, i) => {
+      const y = nd.rect
+        ? (nd.lines.length === 1 ? baseY + nd.rect[3] / 2 + 4 : baseY + 18 + i * 16)
+        : baseY + 4;
+      const t = el('text', { x: cx, y, class: nd.small ? 'fsmall' : '' }, g);
+      t.textContent = ln;
+    });
+  }
+}
+function updateFlow(st) {
+  const visited = new Set();
+  for (let i = 0; i <= cur; i++) visited.add(steps[i].node);
+  if (['C1', 'C2', 'N3', 'N4'].some(x => visited.has(x))) visited.add('D2');
+  for (const id in FLOW_NODES) {
+    const g = document.getElementById('fn' + id);
+    g.classList.toggle('active', id === st.node);
+    g.classList.toggle('visited', id !== st.node && visited.has(id));
+  }
+}
+function clearFlow() {
+  document.querySelectorAll('#flow .fnode').forEach(g => g.classList.remove('active', 'visited'));
+}
+function updatePanel(st) {
+  updateFlow(st);
+  const eT = document.getElementById('eTitle');
+  eT.textContent = st.title;
+  eT.className = 'etitle' + (st.phase === 5 ? ' done' : '');
+  document.getElementById('eDesc').innerHTML = st.desc;
+  document.getElementById('lblStep').textContent = `第 ${cur + 1} / ${steps.length} 步`;
+  document.getElementById('lblRound').textContent = st.phase === 5 ? `共 ${totalRounds} 轮` : '';
+  document.getElementById('barFill').style.width = (steps.length === 1 ? 100 : cur / (steps.length - 1) * 100) + '%';
+  document.getElementById('btnPrev').disabled = cur === 0;
+  document.getElementById('btnNext').disabled = cur === steps.length - 1;
+  if (cur === steps.length - 1) stopPlay();
+}
+function updateBadges() {
+  const mp = minStarPair();
+  document.getElementById('badges').innerHTML =
+    `<span class="badge" >n = <b>${n}</b></span>` +
+    `<span class="badge" title="条件 (∗) 的硬下限约为 n(n−1)/4 ≈ ${Math.ceil(n * (n - 1) / 4)} 条；已在保留演示结构的前提下尽量删边">边数 m = <b>${edges.length}</b></span>` +
+    (mp
+      ? `<span class="badge ok">(∗) 最小 d(u)+d(v) = ${mp[2]} ≥ n−1 = ${n - 1} ✓</span>`
+      : `<span class="badge ok">完全图，(∗) 空洞成立 ✓</span>`);
+}
+
+/* ============ 播放控制 ============ */
+let playing = false, timer = null;
+const spdRange = document.getElementById('rngSpd');
+function interval() { return 2600 / parseFloat(spdRange.value); }
+function startPlay() {
+  if (mode !== 'play') return;
+  if (cur === steps.length - 1) setStep(0);
+  playing = true;
+  document.getElementById('icPlay').style.display = 'none';
+  document.getElementById('icPause').style.display = '';
+  document.getElementById('lblPlay').textContent = '暂停';
+  timer = setInterval(() => {
+    if (cur < steps.length - 1) setStep(cur + 1); else stopPlay();
+  }, interval());
+}
+function stopPlay() {
+  playing = false;
+  if (timer) { clearInterval(timer); timer = null; }
+  document.getElementById('icPlay').style.display = '';
+  document.getElementById('icPause').style.display = 'none';
+  document.getElementById('lblPlay').textContent = '播放';
+}
+spdRange.addEventListener('input', () => {
+  if (playing) {
+    clearInterval(timer);
+    timer = setInterval(() => { if (cur < steps.length - 1) setStep(cur + 1); else stopPlay(); }, interval());
+  }
+});
+
+/* ============ 初始化与事件 ============ */
+function newGraph() {
+  stopPlay();
+  genGraph(); buildBoard(); updateBadges();
+  enterSelect();
+}
+function findAbsorbDemo() {
+  stopPlay();
+  for (let t = 0; t < 800; t++) {
+    genGraph();
+    buildSteps(greedyPath());
+    if (steps.some(s => s.phase === 4)) break;   // phase 4 = 吸收步骤
+  }
+  buildBoard(); updateBadges();   // 不会触碰已构建好的 steps
+  mode = 'play';
+  selBar.classList.remove('show');
+  ['btnPrev', 'btnNext', 'btnPlay'].forEach(id => document.getElementById(id).disabled = false);
+  setStep(0, true);
+  setTimeout(() => setStep(1), 350);
+}
+document.getElementById('btnNew').addEventListener('click', newGraph);
+document.getElementById('btnSelect').addEventListener('click', enterSelect);
+document.getElementById('btnRand').addEventListener('click', () => { stopPlay(); startProof(greedyPath()); });
+document.getElementById('btnAbsorb').addEventListener('click', findAbsorbDemo);
+document.getElementById('btnUndo').addEventListener('click', () => { selPath.pop(); renderSelect(); });
+document.getElementById('btnClear').addEventListener('click', () => { selPath = []; renderSelect(); });
+document.getElementById('btnFill').addEventListener('click', () => { selPath = greedyPath(); renderSelect(); });
+document.getElementById('btnStart').addEventListener('click', () => { if (selPath.length >= 2) startProof([...selPath]); });
+document.getElementById('btnPrev').addEventListener('click', () => { if (mode === 'play') { stopPlay(); setStep(cur - 1); } });
+document.getElementById('btnNext').addEventListener('click', () => { if (mode === 'play') { stopPlay(); setStep(cur + 1); } });
+document.getElementById('btnPlay').addEventListener('click', () => playing ? stopPlay() : startPlay());
+document.getElementById('rngN').addEventListener('input', e => {
+  n = +e.target.value;
+  document.getElementById('lblN').textContent = n;
+  newGraph();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (mode === 'select') {
+    if (e.key === 'Enter' && selPath.length >= 2) { startProof([...selPath]); e.preventDefault(); }
+    return;
+  }
+  if (e.key === 'ArrowRight') { stopPlay(); setStep(cur + 1); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { stopPlay(); setStep(cur - 1); e.preventDefault(); }
+  else if (e.key === ' ') { playing ? stopPlay() : startPlay(); e.preventDefault(); }
+});
+
+buildFlow();
+newGraph();
+</script>
+</body>
+</html>
